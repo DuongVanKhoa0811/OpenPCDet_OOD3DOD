@@ -16,6 +16,19 @@ from .argo2_utils.so3 import yaw_to_quat, quat_to_yaw
 from .argo2_utils.constants import LABEL_ATTR
 
 
+def known_eval_categories(competition_categories, gt_categories, class_names):
+    """Categories to average detection AP over.
+
+    The intersection of (a) the official AV2 competition categories, (b) the
+    categories actually present in the ground-truth feather, and (c) the model's
+    known classes (upper-cased to match AV2's ``REGULAR_VEHICLE`` naming). This
+    keeps ``AVERAGE_METRICS`` a mean over the known classes only, matching the
+    HD-OOD3D closed-set protocol.
+    """
+    known = {name.upper() for name in class_names}
+    return set(competition_categories) & set(gt_categories) & known
+
+
 def process_single_segment(segment_path, split, info_list, ts2idx, output_dir, save_bin):
     test_mode = 'test' in split
     if not test_mode:
@@ -462,8 +475,11 @@ class Argo2Dataset(DatasetTemplate):
         valid_uuids = set(valid_uuids_gts) & set(valid_uuids_dts)
         gts = gts.loc[list(valid_uuids)].sort_index()
 
-        categories = set(x.value for x in CompetitionCategories)
-        categories &= set(gts["category"].unique().tolist())
+        categories = known_eval_categories(
+            [x.value for x in CompetitionCategories],
+            gts["category"].unique().tolist(),
+            class_names,
+        )
 
         dataset_dir = Path(argo2_root) / 'sensor' / 'val'
         cfg = DetectionCfg(
