@@ -389,8 +389,10 @@ class Argo2Dataset(DatasetTemplate):
             #cat_id = out_i['labels_3d'].numpy().tolist()
             #category = [class_names[i].upper() for i in cat_id]
             category = [class_name.upper() for class_name in out_i['name']]
+            # Use 'boxes_lidar' (always (N,7)) not 'bbox' (a (N,4) template when a frame
+            # has zero detections), otherwise lidar_box_to_argo2's boxes[:, 6] index errors.
             serialized_dts = pd.DataFrame(
-                self.lidar_box_to_argo2(out_i['bbox']).numpy(), columns=list(LABEL_ATTR)
+                self.lidar_box_to_argo2(out_i['boxes_lidar']).numpy(), columns=list(LABEL_ATTR)
             )
             serialized_dts["score"] = out_i['score']
             serialized_dts["log_id"] = log_id
