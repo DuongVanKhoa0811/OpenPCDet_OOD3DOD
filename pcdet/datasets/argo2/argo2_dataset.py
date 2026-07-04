@@ -465,7 +465,9 @@ class Argo2Dataset(DatasetTemplate):
         from av2.utils.io import read_feather
 
         dts = self.format_results(results, class_names, pklfile_prefix, submission_prefix)
-        argo2_root = self.root_path
+        # AV2's map loader (ArgoverseStaticMap.from_map_dir) joins glob results onto
+        # dataset_dir; a relative path doubles under pathlib join, so resolve to absolute.
+        argo2_root = Path(self.root_path).resolve()
         val_anno_path = osp.join(argo2_root, 'val_anno.feather')
         gts = read_feather(Path(val_anno_path))
         gts = gts.set_index(["log_id", "timestamp_ns"]).sort_values("category")
